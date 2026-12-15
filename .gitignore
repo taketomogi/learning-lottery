@@ -1,0 +1,15 @@
+# macOS
+.DS_Store
+
+# Node.js / frontend build output
+node_modules/
+dist/
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Editor settings
+.vscode/
+.idea/
