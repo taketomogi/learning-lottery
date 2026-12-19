@@ -2,6 +2,13 @@ const DEFAULT_CHOICES = ['くもん_算数', 'くもん_国語', 'そろたっ�
 const STORAGE_KEY = 'learning-lottery-choices-v1';
 const MODE_STORAGE_KEY = 'learning-lottery-mode-v1';
 const USED_STORAGE_KEY = 'learning-lottery-used-v1';
+const DRAW_COUNT_STORAGE_KEY = 'learning-lottery-draw-count-v1';
+const UNLOCK_DRAW_COUNT = 3;
+const SECRET_MESSAGES = [
+  'きょうのラッキーアイテムは、えんぴつ！',
+  '小さな一歩が、大きな力になるよ！',
+  '今日もチャレンジできてラッキー！',
+];
 const MODES = { RANDOM: 'random', DEPLETING: 'depleting' };
 const ICONS = ['🔢', '✏️', '🧮', '🍪', '🏫'];
 const DRAW_DURATION = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 450 : 1450;
@@ -23,12 +30,52 @@ const settingsDialog = document.querySelector('#settings-dialog');
 const settingsForm = document.querySelector('#settings-form');
 const settingsFields = document.querySelector('#settings-fields');
 const formError = document.querySelector('#form-error');
+const unlockIcon = document.querySelector('#unlock-icon');
+const unlockTitle = document.querySelector('#unlock-title');
+const unlockDescription = document.querySelector('#unlock-description');
+const unlockProgress = document.querySelector('#unlock-progress');
+const secretMessageButton = document.querySelector('#secret-message-button');
 
 let choices = loadChoices();
 let mode = loadMode();
 let usedIndices = loadUsedIndices();
+let drawCount = loadDrawCount();
 let drawing = false;
 let animationTimer;
+
+function loadDrawCount() {
+  try {
+    const saved = Number.parseInt(localStorage.getItem(DRAW_COUNT_STORAGE_KEY), 10);
+    return Number.isInteger(saved) && saved > 0 ? saved : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function saveDrawCount() {
+  try {
+    localStorage.setItem(DRAW_COUNT_STORAGE_KEY, String(drawCount));
+  } catch {
+    // Unlock progress remains available for this page session if storage is blocked.
+  }
+}
+
+function renderUnlock() {
+  const unlocked = drawCount >= UNLOCK_DRAW_COUNT;
+  unlockIcon.textContent = unlocked ? '🎁' : '🔒';
+  unlockTitle.textContent = unlocked ? 'ひみつのメッセージがアンロック！' : '新機能が隠されているよ';
+  unlockDescription.textContent = unlocked
+    ? 'ボタンを押すと、今日のラッキーメッセージが出るよ。'
+    : '新機能を作成中だよ。勉強を進めたら新しい機能が使えるようになるよ';
+  unlockProgress.hidden = true;
+  secretMessageButton.hidden = !unlocked;
+  document.querySelector('#unlock-card').classList.toggle('is-unlocked', unlocked);
+}
+
+function showSecretMessage() {
+  const message = SECRET_MESSAGES[Math.floor(Math.random() * SECRET_MESSAGES.length)];
+  unlockDescription.textContent = message;
+}
 
 function loadChoices() {
   try {
@@ -197,6 +244,9 @@ function startDraw() {
       usedIndices.add(winnerIndex);
       saveUsedIndices();
     }
+    drawCount += 1;
+    saveDrawCount();
+    renderUnlock();
     renderChoices(-1, winnerIndex);
     resultCaption.textContent = '🎉 次にやるのは...';
     resultValue.textContent = choices[winnerIndex];
@@ -234,6 +284,7 @@ document.querySelector('#settings-cancel').addEventListener('click', closeSettin
 drawButton.addEventListener('click', startDraw);
 againButton.addEventListener('click', startDraw);
 refillButton.addEventListener('click', refillPool);
+secretMessageButton.addEventListener('click', showSecretMessage);
 
 settingsDialog.addEventListener('click', (event) => {
   if (event.target === settingsDialog) closeSettings();
@@ -279,4 +330,5 @@ settingsForm.addEventListener('submit', (event) => {
 });
 
 renderChoices();
+renderUnlock();
 if (isPoolEmpty()) showEmptyPoolState();
