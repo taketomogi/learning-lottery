@@ -7,7 +7,7 @@
     <meta name="description" content="箱からくじを引いて、次にやることを決めよう。">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
     <title>くじ</title>
-    <link rel="stylesheet" href="styles.css?v=unlock-card-1">
+    <link rel="stylesheet" href="styles.css?v=countdown-timer-1">
     <script src="app.js" defer></script>
   </head>
   <body>
@@ -38,10 +38,9 @@
         <span class="unlock-icon" id="unlock-icon" aria-hidden="true">🔒</span>
         <div class="unlock-copy">
           <p class="unlock-title" id="unlock-title">新機能が隠されているよ</p>
-          <p class="unlock-description" id="unlock-description">新機能を作成中だよ。勉強を進めたら新しい機能が使えるようになるよ</p>
+          <p class="unlock-description" id="unlock-description">なぞの機能がロックされているよ。おうちの人に聞いてみよう！</p>
         </div>
-        <span class="unlock-progress" id="unlock-progress" hidden></span>
-        <button class="secret-message-button" id="secret-message-button" type="button" hidden>メッセージを見る</button>
+        <button class="secret-message-button" id="unlock-open" type="button">ロックをあける</button>
       </section>
 
       <section class="draw-area" aria-label="くじを引く">
@@ -66,6 +65,12 @@
       <section class="result" id="result" aria-live="polite" aria-atomic="true" hidden>
         <p class="result-caption" id="result-caption">🎉 次にやるのは...</p>
         <p class="result-value" id="result-value"></p>
+        <div class="timer-card" id="timer-card" hidden>
+          <p class="timer-label">30秒で始めてみよう！</p>
+          <p class="timer-display" id="timer-display" aria-label="残り30秒">00:30</p>
+          <p class="timer-status" id="timer-status" role="status" aria-live="polite"></p>
+          <button class="timer-button" id="timer-button" type="button">30秒チャレンジをはじめる</button>
+        </div>
         <button class="again-button" id="again-button" type="button">もういっかい引く <span aria-hidden="true">↻</span></button>
         <div class="pool-empty" id="pool-empty" hidden>
           <p>全部引いたよ！</p>
@@ -104,6 +109,26 @@
           <button class="save-button" type="submit">保存する</button>
         </div>
         <p class="save-note">候補はこのブラウザに保存されます。</p>
+      </form>
+    </dialog>
+
+    <dialog class="settings-dialog unlock-dialog" id="unlock-dialog" aria-labelledby="unlock-dialog-title">
+      <form id="unlock-form">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">NEW FEATURE</p>
+            <h2 id="unlock-dialog-title">パスワードを入力してね</h2>
+          </div>
+          <button class="dialog-close" id="unlock-close" type="button" aria-label="閉じる">×</button>
+        </div>
+        <p class="dialog-help">おうちの人にパスワードを入れてもらおう。</p>
+        <label class="unlock-password-label" for="unlock-password">パスワード</label>
+        <input class="unlock-password" id="unlock-password" name="password" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" required>
+        <p class="form-error" id="unlock-error" role="alert" hidden>パスワードがちがうよ。もう一度入れてね。</p>
+        <div class="dialog-actions">
+          <button class="cancel-button" id="unlock-cancel" type="button">やめる</button>
+          <button class="save-button" type="submit">ひらく</button>
+        </div>
       </form>
     </dialog>
   </body>

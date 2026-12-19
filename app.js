@@ -2,13 +2,9 @@ const DEFAULT_CHOICES = ['くもん_算数', 'くもん_国語', 'そろたっ�
 const STORAGE_KEY = 'learning-lottery-choices-v1';
 const MODE_STORAGE_KEY = 'learning-lottery-mode-v1';
 const USED_STORAGE_KEY = 'learning-lottery-used-v1';
-const DRAW_COUNT_STORAGE_KEY = 'learning-lottery-draw-count-v1';
-const UNLOCK_DRAW_COUNT = 3;
-const SECRET_MESSAGES = [
-  'きょうのラッキーアイテムは、えんぴつ！',
-  '小さな一歩が、大きな力になるよ！',
-  '今日もチャレンジできてラッキー！',
-];
+const TIMER_UNLOCKED_STORAGE_KEY = 'learning-lottery-timer-unlocked-v1';
+const TIMER_DURATION_SECONDS = 30;
+const UNLOCK_PASSWORD = '0000';
 const MODES = { RANDOM: 'random', DEPLETING: 'depleting' };
 const ICONS = ['🔢', '✏️', '🧮', '🍪', '🏫'];
 const DRAW_DURATION = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 450 : 1450;
@@ -33,48 +29,87 @@ const formError = document.querySelector('#form-error');
 const unlockIcon = document.querySelector('#unlock-icon');
 const unlockTitle = document.querySelector('#unlock-title');
 const unlockDescription = document.querySelector('#unlock-description');
-const unlockProgress = document.querySelector('#unlock-progress');
-const secretMessageButton = document.querySelector('#secret-message-button');
+const unlockOpenButton = document.querySelector('#unlock-open');
+const unlockDialog = document.querySelector('#unlock-dialog');
+const unlockForm = document.querySelector('#unlock-form');
+const unlockPassword = document.querySelector('#unlock-password');
+const unlockError = document.querySelector('#unlock-error');
+const timerCard = document.querySelector('#timer-card');
+const timerDisplay = document.querySelector('#timer-display');
+const timerStatus = document.querySelector('#timer-status');
+const timerButton = document.querySelector('#timer-button');
 
 let choices = loadChoices();
 let mode = loadMode();
 let usedIndices = loadUsedIndices();
-let drawCount = loadDrawCount();
+let timerUnlocked = loadTimerUnlocked();
 let drawing = false;
 let animationTimer;
+let countdownInterval;
+let remainingSeconds = TIMER_DURATION_SECONDS;
 
-function loadDrawCount() {
+function loadTimerUnlocked() {
   try {
-    const saved = Number.parseInt(localStorage.getItem(DRAW_COUNT_STORAGE_KEY), 10);
-    return Number.isInteger(saved) && saved > 0 ? saved : 0;
+    return localStorage.getItem(TIMER_UNLOCKED_STORAGE_KEY) === 'true';
   } catch {
-    return 0;
+    return false;
   }
 }
 
-function saveDrawCount() {
+function unlockTimer() {
+  timerUnlocked = true;
   try {
-    localStorage.setItem(DRAW_COUNT_STORAGE_KEY, String(drawCount));
+    localStorage.setItem(TIMER_UNLOCKED_STORAGE_KEY, 'true');
   } catch {
-    // Unlock progress remains available for this page session if storage is blocked.
+    // The feature remains unlocked for this page session if storage is blocked.
   }
+  renderUnlock();
+  unlockDialog.close();
+  unlockForm.reset();
+  unlockError.hidden = true;
 }
 
 function renderUnlock() {
-  const unlocked = drawCount >= UNLOCK_DRAW_COUNT;
-  unlockIcon.textContent = unlocked ? '🎁' : '🔒';
-  unlockTitle.textContent = unlocked ? 'ひみつのメッセージがアンロック！' : '新機能が隠されているよ';
-  unlockDescription.textContent = unlocked
-    ? 'ボタンを押すと、今日のラッキーメッセージが出るよ。'
-    : '新機能を作成中だよ。勉強を進めたら新しい機能が使えるようになるよ';
-  unlockProgress.hidden = true;
-  secretMessageButton.hidden = !unlocked;
-  document.querySelector('#unlock-card').classList.toggle('is-unlocked', unlocked);
+  unlockIcon.textContent = timerUnlocked ? '🔓' : '🔒';
+  unlockTitle.textContent = timerUnlocked ? '新しい機能が使えるようになったよ！' : '新機能が隠されているよ';
+  unlockDescription.textContent = timerUnlocked
+    ? 'くじの結果に30秒チャレンジがついたよ。'
+    : 'なぞの機能がロックされているよ。おうちの人に聞いてみよう！';
+  unlockOpenButton.hidden = timerUnlocked;
+  document.querySelector('#unlock-card').classList.toggle('is-unlocked', timerUnlocked);
+  if (!timerUnlocked) timerCard.hidden = true;
 }
 
-function showSecretMessage() {
-  const message = SECRET_MESSAGES[Math.floor(Math.random() * SECRET_MESSAGES.length)];
-  unlockDescription.textContent = message;
+function resetCountdown() {
+  window.clearInterval(countdownInterval);
+  countdownInterval = undefined;
+  remainingSeconds = TIMER_DURATION_SECONDS;
+  timerDisplay.textContent = '00:30';
+  timerDisplay.setAttribute('aria-label', '残り30秒');
+  timerStatus.textContent = '';
+  timerButton.disabled = false;
+  timerButton.textContent = '30秒チャレンジをはじめる';
+}
+
+function startCountdown() {
+  if (countdownInterval) return;
+  timerStatus.textContent = '';
+  timerButton.disabled = true;
+  timerButton.textContent = 'チャレンジ中…';
+  countdownInterval = window.setInterval(() => {
+    remainingSeconds -= 1;
+    timerDisplay.textContent = `00:${String(remainingSeconds).padStart(2, '0')}`;
+    timerDisplay.setAttribute('aria-label', `残り${remainingSeconds}秒`);
+    if (remainingSeconds <= 0) {
+      window.clearInterval(countdownInterval);
+      countdownInterval = undefined;
+      timerDisplay.textContent = '00:00';
+      timerDisplay.setAttribute('aria-label', '30秒おわり');
+      timerStatus.textContent = 'よくがんばったね！';
+      timerButton.disabled = false;
+      timerButton.textContent = 'もう一度チャレンジ';
+    }
+  }, 1000);
 }
 
 function loadChoices() {
@@ -213,6 +248,7 @@ function startDraw() {
   if (drawing || isPoolEmpty()) return;
   drawing = true;
   window.clearInterval(animationTimer);
+  resetCountdown();
   result.hidden = true;
   drawButton.disabled = true;
   drawButton.classList.remove('is-done');
@@ -244,13 +280,11 @@ function startDraw() {
       usedIndices.add(winnerIndex);
       saveUsedIndices();
     }
-    drawCount += 1;
-    saveDrawCount();
-    renderUnlock();
     renderChoices(-1, winnerIndex);
     resultCaption.textContent = '🎉 次にやるのは...';
     resultValue.textContent = choices[winnerIndex];
     resultValue.hidden = false;
+    timerCard.hidden = !timerUnlocked;
     result.hidden = false;
     poolEmpty.hidden = !isPoolEmpty();
     againButton.hidden = isPoolEmpty();
@@ -264,6 +298,8 @@ function startDraw() {
 }
 
 function refillPool() {
+  resetCountdown();
+  timerCard.hidden = true;
   usedIndices = new Set();
   saveUsedIndices();
   renderChoices();
@@ -284,7 +320,28 @@ document.querySelector('#settings-cancel').addEventListener('click', closeSettin
 drawButton.addEventListener('click', startDraw);
 againButton.addEventListener('click', startDraw);
 refillButton.addEventListener('click', refillPool);
-secretMessageButton.addEventListener('click', showSecretMessage);
+timerButton.addEventListener('click', startCountdown);
+unlockOpenButton.addEventListener('click', () => {
+  unlockPassword.value = '';
+  unlockError.hidden = true;
+  unlockDialog.showModal();
+  unlockPassword.focus();
+});
+document.querySelector('#unlock-close').addEventListener('click', () => unlockDialog.close());
+document.querySelector('#unlock-cancel').addEventListener('click', () => unlockDialog.close());
+unlockDialog.addEventListener('click', (event) => {
+  if (event.target === unlockDialog) unlockDialog.close();
+});
+unlockForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (unlockPassword.value !== UNLOCK_PASSWORD) {
+    unlockError.hidden = false;
+    unlockPassword.select();
+    return;
+  }
+  unlockTimer();
+  if (!result.hidden) timerCard.hidden = false;
+});
 
 settingsDialog.addEventListener('click', (event) => {
   if (event.target === settingsDialog) closeSettings();
@@ -317,6 +374,8 @@ settingsForm.addEventListener('submit', (event) => {
   saveUsedIndices();
   renderChoices();
   result.hidden = true;
+  timerCard.hidden = true;
+  resetCountdown();
   poolEmpty.hidden = true;
   resultValue.hidden = false;
   againButton.hidden = false;
