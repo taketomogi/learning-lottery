@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#fff8ed">
+    <meta name="description" content="箱からくじを引いて、次にやることを決めよう。">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+    <title>くじ</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div class="brand-mark" aria-hidden="true">★</div>
+        <p class="brand-name">まなびのじかん</p>
+        <button class="settings-button" id="settings-open" type="button" aria-label="くじの候補を編集">
+          <span aria-hidden="true">⚙</span><span class="settings-label">せってい</span>
+        </button>
+      </header>
+
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">TODAY'S CHALLENGE</p>
+        <h1 id="page-title">くじ</h1>
+        <p class="intro-copy">なにが出るかな？ 箱をタップしてみよう！</p>
+      </section>
+
+      <section class="choices" aria-labelledby="choices-title">
+        <div class="section-heading">
+          <h2 id="choices-title">くじのなかみ</h2>
+          <span class="choice-count" id="choice-count">5つから1つ</span>
+        </div>
+        <ol class="choice-list" id="choice-list" aria-label="くじの候補"></ol>
+      </section>
+
+      <section class="draw-area" aria-label="くじを引く">
+        <button class="draw-button" id="draw-button" type="button" aria-describedby="draw-hint">
+          <span class="draw-button-content">
+            <span class="sparkle sparkle-one" aria-hidden="true">✦</span>
+            <span class="sparkle sparkle-two" aria-hidden="true">✧</span>
+            <span class="lottery-box" id="lottery-box" aria-hidden="true">
+              <span class="box-lid"></span>
+              <span class="box-slot"></span>
+              <span class="pulled-ticket" id="pulled-ticket"></span>
+              <span class="box-front"><span>LUCKY<br>BOX</span><span class="box-star">✦</span></span>
+              <span class="box-foot box-foot-left"></span>
+              <span class="box-foot box-foot-right"></span>
+            </span>
+            <span class="draw-label" id="draw-label">くじをひく</span>
+          </span>
+        </button>
+        <p class="draw-hint" id="draw-hint">箱をタップすると、くじが飛び出すよ</p>
+      </section>
+
+      <section class="result" id="result" aria-live="polite" aria-atomic="true" hidden>
+        <p class="result-caption" id="result-caption">🎉 次にやるのは...</p>
+        <p class="result-value" id="result-value"></p>
+        <button class="again-button" id="again-button" type="button">もういっかい引く <span aria-hidden="true">↻</span></button>
+        <div class="pool-empty" id="pool-empty" hidden>
+          <p>全部引いたよ！</p>
+          <button class="refill-button" id="refill-button" type="button">くじを補充する</button>
+        </div>
+      </section>
+
+      <footer class="footer-note"><span aria-hidden="true">🌱</span> ひとつずつ、やってみよう！</footer>
+    </main>
+
+    <dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
+      <form id="settings-form">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">CUSTOMIZE</p>
+            <h2 id="settings-title">くじのなかみ</h2>
+          </div>
+          <button class="dialog-close" id="settings-close" type="button" aria-label="閉じる">×</button>
+        </div>
+        <p class="dialog-help">5つの候補を書きかえられます。</p>
+        <fieldset class="mode-fieldset">
+          <legend>くじのモード</legend>
+          <label class="mode-option">
+            <input type="radio" name="mode" value="random">
+            <span class="mode-option-copy"><strong>毎回ランダム</strong><small>引くたびに5つから選ばれます</small></span>
+          </label>
+          <label class="mode-option">
+            <input type="radio" name="mode" value="depleting">
+            <span class="mode-option-copy"><strong>引いたら減る</strong><small>引いたくじは、補充するまで出ません</small></span>
+          </label>
+        </fieldset>
+        <div class="settings-fields" id="settings-fields"></div>
+        <p class="form-error" id="form-error" role="alert" hidden>5つとも入力してください。</p>
+        <div class="dialog-actions">
+          <button class="cancel-button" id="settings-cancel" type="button">キャンセル</button>
+          <button class="save-button" type="submit">保存する</button>
+        </div>
+        <p class="save-note">候補はこのブラウザに保存されます。</p>
+      </form>
+    </dialog>
+  </body>
+</html>
